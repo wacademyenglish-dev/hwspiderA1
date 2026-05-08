@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>WOLFLIX: Spider-Verse Assessment</title>
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@400;700&family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        sv: {
+                            red: '#e11d48',       /* Spider Red */
+                            blue: '#2563eb',      /* Spider Blue */
+                            yellow: '#facc15',    /* Comic Yellow */
+                            dark: '#0f172a',      /* Slate 900 */
+                            white: '#ffffff',
+                            green: '#22c55e'
+                        }
+                    },
+                    fontFamily: {
+                        comic: ['Bangers', 'cursive'],
+                        text: ['"Comic Neue"', 'cursive'],
+                        base: ['Inter', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #2563eb; /* Spider Blue */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            font-family: '"Comic Neue"', cursive;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            /* Halftone Dots Background */
+            background-image: radial-gradient(circle, rgba(255,255,255,0.2) 2px, transparent 2.5px);
+            background-size: 16px 16px;
+            background-position: 0 0, 8px 8px;
+        }
+
+        /* Mobile Container Simulation */
+        #mobile-container {
+            width: 100%;
+            max-width: 400px;
+            height: 100dvh;
+            max-height: 850px;
+            background-color: #f8fafc;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 12px 12px 0px #0f172a;
+        }
+
+        @media (min-width: 480px) {
+            #mobile-container {
+                height: 90vh;
+                border-radius: 1.5rem;
+                border: 6px solid #0f172a;
+            }
+        }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Screen Transitions */
+        .screen {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            display: flex; flex-direction: column;
+            background-color: #f8fafc;
+            transform: translateX(100%);
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 10;
+        }
+        .screen.active { transform: translateX(0); z-index: 20; }
+        .screen.previous { transform: translateX(-100%); z-index: 10; }
+
+        /* Option Buttons (Comic Style) */
+        .option-btn {
+            background-color: #ffffff;
+            border: 4px solid #0f172a;
+            color: #0f172a;
+            font-weight: 900;
+            font-size: 1.25rem;
+            border-radius: 8px;
+            box-shadow: 6px 6px 0px #0f172a;
+            transition: all 0.15s ease;
+        }
+        .option-btn:active {
+            transform: translate(4px, 4px);
+            box-shadow: 2px 2px 0px #0f172a;
+        }
+        .option-btn.selected {
+            background-color: #facc15; /* Yellow */
+            transform: translate(4px, 4px);
+            box-shadow: 2px 2px 0px #0f172a;
+        }
+        .option-btn.correct {
+            background-color: #22c55e;
+            color: #ffffff;
+        }
+        .option-btn.wrong {
+            background-color: #e11d48;
+            color: #ffffff;
+        }
+
+        /* Custom Action Button */
+        .comic-action-btn {
+            background-color: #e11d48;
+            color: #ffffff;
+            border: 4px solid #0f172a;
+            box-shadow: 6px 6px 0px #0f172a;
+            border-radius: 8px;
+            font-family: 'Bangers', cursive;
+            font-size: 1.8rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            transition: all 0.1s ease;
+            cursor: pointer;
+        }
+        .comic-action-btn:active:not(:disabled) {
+            transform: translate(4px, 4px);
+            box-shadow: 2px 2px 0px #0f172a;
+        }
+        .comic-action-btn:disabled {
+            background-color: #cbd5e1;
+            color: #f8fafc;
+            border-color: #64748b;
+            box-shadow: 4px 4px 0px #475569;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Progress Bar */
+        .progress-track {
+            background-color: #ffffff;
+            border-bottom: 4px solid #0f172a;
+        }
+        .progress-fill {
+            background-color: #e11d48;
+            transition: width 0.3s ease;
+            border-right: 4px solid #0f172a;
+        }
+
+        /* Speech Bubble */
+        .speech-bubble {
+            position: relative; background: #ffffff; border: 4px solid #0f172a; border-radius: 16px;
+            padding: 1.25rem; box-shadow: 6px 6px 0px #0f172a;
+        }
+        .speech-bubble::after {
+            content: ''; position: absolute; bottom: -18px; left: 30px;
+            border-width: 20px 20px 0 0; border-style: solid; border-color: #0f172a transparent transparent transparent;
+        }
+        .speech-bubble::before {
+            content: ''; position: absolute; bottom: -10px; left: 34px;
+            border-width: 14px 14px 0 0; border-style: solid; border-color: #ffffff transparent transparent transparent; z-index: 1;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- DEVICE CONTAINER -->
+    <div id="mobile-container">
+
+        <!-- STATUS BAR -->
+        <div class="h-8 bg-sv-dark text-white flex justify-between items-center px-4 text-xs font-bold z-50 shrink-0 uppercase tracking-widest font-base">
+            <span id="clock">12:00</span>
+            <div class="flex gap-2 items-center">
+                <span>HERO NETWORK</span>
+                <span>🕸️ 100%</span>
+            </div>
+        </div>
+
+        <!-- SCREEN 1: LOGIN -->
+        <div id="screen-login" class="screen active flex items-center justify-center p-6 text-center" style="background-image: radial-gradient(circle, rgba(37,99,235,0.1) 2px, transparent 2.5px); background-size: 12px 12px;">
+            <div class="z-10 w-full flex flex-col items-center">
+                <div class="w-32 h-32 bg-sv-red border-4 border-sv-dark rounded-full flex items-center justify-center mb-8 shadow-[8px_8px_0px_#0f172a] transform -rotate-6">
+                    <span class="text-7xl drop-shadow-[2px_2px_0_#000]">🕷️</span>
+                </div>
+                
+                <h2 class="font-black font-base text-sm tracking-widest text-sv-blue mb-2 uppercase bg-white px-3 py-1 border-2 border-sv-dark rounded transform rotate-2 shadow-[2px_2px_0_#000]">Training Simulator</h2>
+                <h1 class="font-comic text-6xl tracking-wider mb-4 text-sv-red uppercase" style="-webkit-text-stroke: 2px #0f172a;">SPIDER-VERSE</h1>
+                
+                <div class="bg-white p-4 border-4 border-sv-dark rounded-xl shadow-[6px_6px_0_#0f172a] mb-12 relative w-full text-left">
+                    <p class="font-bold text-lg text-slate-800 leading-relaxed">
+                        "Alright, let's do this one last time. Pass this test to become a hero."
+                    </p>
+                </div>
+
+                <button onclick="startQuiz()" class="w-full comic-action-btn py-4 bg-sv-yellow text-sv-dark">
+                    START PATROL
+                </button>
+            </div>
+        </div>
+
+        <!-- SCREEN 2: QUIZ -->
+        <div id="screen-quiz" class="screen flex flex-col bg-white">
+            <!-- Header -->
+            <header class="bg-sv-blue border-b-4 border-sv-dark p-4 shrink-0 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span class="text-2xl drop-shadow-[2px_2px_0_#000]">🦸‍♂️</span>
+                    <span class="font-comic text-white uppercase tracking-widest text-2xl mt-1" id="q-category" style="-webkit-text-stroke: 1px #000;">VOCABULARY</span>
+                </div>
+                <span class="font-black font-base text-sv-dark text-sm bg-sv-yellow px-3 py-1 border-2 border-sv-dark rounded shadow-[2px_2px_0_#000]" id="q-counter">1/15</span>
+            </header>
+
+            <!-- Progress Bar -->
+            <div class="w-full h-3 progress-track shrink-0 flex">
+                <div id="progress-bar" class="h-full progress-fill" style="width: 0%;"></div>
+            </div>
+
+            <!-- Scrollable Content Area -->
+            <div class="flex-1 overflow-y-auto no-scrollbar p-6 flex flex-col" style="background-image: radial-gradient(circle, rgba(0,0,0,0.05) 2px, transparent 2.5px); background-size: 16px 16px;">
+                
+                <!-- Question Text -->
+                <div class="speech-bubble mb-10 mt-4">
+                    <h2 id="q-text" class="text-2xl font-black text-sv-dark leading-snug">
+                        Question goes here?
+                    </h2>
+                </div>
+
+                <!-- Options Grid -->
+                <div id="options-container" class="flex flex-col gap-4 mb-8">
+                    <!-- Options injected via JS -->
+                </div>
+
+                <!-- Spacer -->
+                <div class="flex-1"></div>
+
+                <!-- Feedback Area -->
+                <div id="feedback-area" class="hidden mb-6 p-4 rounded-xl font-bold text-xl border-4 shadow-[6px_6px_0px_#0f172a] text-center font-comic tracking-widest bg-white">
+                    Feedback goes here
+                </div>
+
+            </div>
+
+            <!-- Bottom Action Bar -->
+            <div class="p-4 bg-white border-t-4 border-sv-dark shrink-0">
+                <button id="btn-next" onclick="handleNext()" disabled class="w-full comic-action-btn py-4">
+                    CONFIRM ANSWER
+                </button>
+            </div>
+        </div>
+
+        <!-- SCREEN 3: RESULTS -->
+        <div id="screen-results" class="screen flex flex-col bg-sv-blue" style="background-image: radial-gradient(circle, rgba(255,255,255,0.15) 2px, transparent 2.5px); background-size: 12px 12px;">
+            <header class="bg-sv-dark text-white p-4 shrink-0 text-center border-b-4 border-black">
+                <span class="font-black font-base uppercase tracking-widest text-sm text-sv-yellow">MISSION REPORT</span>
+            </header>
+
+            <div class="flex-1 flex flex-col items-center justify-center p-8 text-center">
+                <div id="result-icon" class="text-8xl mb-6 bg-white w-32 h-32 flex items-center justify-center rounded-full border-4 border-sv-dark shadow-[8px_8px_0px_#0f172a]">🕸️</div>
+                
+                <div class="bg-white w-full p-8 border-4 border-sv-dark rounded-xl shadow-[8px_8px_0px_#0f172a] mb-8 relative">
+                    <h1 id="result-title" class="text-4xl font-comic text-sv-red mb-2 tracking-wider" style="-webkit-text-stroke: 1px #000;">Spider-Man</h1>
+                    <p id="result-subtitle" class="text-lg font-black font-base text-gray-500 mb-6 border-b-2 border-dashed border-gray-300 pb-4">Score: <span id="final-score" class="text-sv-blue text-2xl">15</span> / 15</p>
+                    
+                    <p id="result-msg" class="font-bold text-xl text-sv-dark leading-relaxed">
+                        "You saved the city!"
+                    </p>
+                </div>
+
+                <button onclick="restartApp()" class="w-full comic-action-btn py-4 bg-sv-yellow text-sv-dark hover:bg-white transition-colors">
+                    PLAY AGAIN
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // --- 1. Clock Update ---
+        function updateClock() {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            document.getElementById('clock').innerText = timeString;
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // --- 2. Questions Database (15 Questions - A1 Level) ---
+        const questions = [
+            // VOCABULARY
+            {
+                category: "Vocabulary",
+                question: "What is a small animal with 8 legs?",
+                options: ["A hero", "A spider", "A city"],
+                correctIndex: 1,
+                explanation: "A spider is an animal with 8 legs."
+            },
+            {
+                category: "Vocabulary",
+                question: "A large place with many buildings and people is a...",
+                options: ["Cereal", "City", "Comic Book"],
+                correctIndex: 1,
+                explanation: "Spider-Man protects the CITY."
+            },
+            {
+                category: "Vocabulary",
+                question: "A person who does good actions and saves people is a...",
+                options: ["Spider", "Villain", "Hero"],
+                correctIndex: 2,
+                explanation: "Peter Parker is a HERO."
+            },
+            {
+                category: "Vocabulary",
+                question: "If something has dangerous energy, it is...",
+                options: ["Tired", "Fast", "Radioactive"],
+                correctIndex: 2,
+                explanation: "He was bitten by a RADIOACTIVE spider."
+            },
+            {
+                category: "Vocabulary",
+                question: "What do you do when a person is in danger?",
+                options: ["Save them", "Read them", "Love them"],
+                correctIndex: 0,
+                explanation: "A hero SAVES people."
+            },
+            // GRAMMAR 1: VERB TO BE
+            {
+                category: "Verb To Be",
+                question: "Complete the sentence: 'I ___ Spider-Man.'",
+                options: ["am", "is", "are"],
+                correctIndex: 0,
+                explanation: "We use 'AM' with 'I'."
+            },
+            {
+                category: "Verb To Be",
+                question: "Complete the sentence: 'He ___ Peter Parker.'",
+                options: ["am", "is", "are"],
+                correctIndex: 1,
+                explanation: "We use 'IS' with 'He'."
+            },
+            {
+                category: "Verb To Be",
+                question: "Complete the sentence: 'You ___ amazing.'",
+                options: ["am", "is", "are"],
+                correctIndex: 2,
+                explanation: "We use 'ARE' with 'You'."
+            },
+            {
+                category: "Verb To Be",
+                question: "How do you make the negative form?",
+                options: [
+                    "I am not a bad guy.",
+                    "I no am a bad guy.",
+                    "I don't am a bad guy."
+                ],
+                correctIndex: 0,
+                explanation: "We put 'NOT' after the verb To Be (I am not)."
+            },
+            {
+                category: "Verb To Be",
+                question: "How do you ask a question?",
+                options: [
+                    "You are a hero?",
+                    "Are you a hero?",
+                    "Hero are you?"
+                ],
+                correctIndex: 1,
+                explanation: "Swap the subject and the verb: 'Are you...?'"
+            },
+            // GRAMMAR 2: PRESENT SIMPLE & THE 'S' RULE
+            {
+                category: "Present Simple",
+                question: "Complete the sentence: 'I ___ the city.'",
+                options: ["saves", "saving", "save"],
+                correctIndex: 2,
+                explanation: "With 'I', we use the base verb (save)."
+            },
+            {
+                category: "Present Simple",
+                question: "Complete the sentence: 'He ___ the city.'",
+                options: ["save", "saves", "is save"],
+                correctIndex: 1,
+                explanation: "The Golden Rule: With 'He/She/It', add 'S' to the verb (saves)."
+            },
+            {
+                category: "Present Simple",
+                question: "Complete: 'Peter ___ in love with MJ.'",
+                options: ["fall", "falling", "falls"],
+                correctIndex: 2,
+                explanation: "Peter = He, so we add 'S' (falls)."
+            },
+            {
+                category: "Present Simple",
+                question: "Complete: 'I ___ comic books.'",
+                options: ["do", "does", "doing"],
+                correctIndex: 0,
+                explanation: "With 'I', we use the base verb (do)."
+            },
+            {
+                category: "Present Simple",
+                question: "Which sentence is correct?",
+                options: [
+                    "She want to help.",
+                    "She wants to help.",
+                    "She wanting to help."
+                ],
+                correctIndex: 1,
+                explanation: "She = Needs the 'S' (wants)."
+            }
+        ];
+
+        // --- 3. App State ---
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let hasAnswered = false;
+
+        // --- 4. Navigation Functions ---
+        function switchScreen(oldId, newId) {
+            document.getElementById(oldId).classList.replace('active', 'previous');
+            document.getElementById(newId).classList.remove('previous');
+            document.getElementById(newId).classList.add('active');
+        }
+
+        function startQuiz() {
+            currentQuestionIndex = 0;
+            score = 0;
+            switchScreen('screen-login', 'screen-quiz');
+            loadQuestion();
+        }
+
+        function restartApp() {
+            switchScreen('screen-results', 'screen-login');
+        }
+
+        // --- 5. Quiz Logic ---
+        function loadQuestion() {
+            hasAnswered = false;
+            const q = questions[currentQuestionIndex];
+            
+            // Update UI
+            document.getElementById('q-counter').innerText = `${currentQuestionIndex + 1}/15`;
+            document.getElementById('q-category').innerText = q.category;
+            document.getElementById('q-text').innerText = q.question;
+            document.getElementById('progress-bar').style.width = `${((currentQuestionIndex) / 15) * 100}%`;
+            
+            // Render Options
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+            
+            q.options.forEach((opt, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn text-left p-4 md:p-5 w-full font-base text-lg md:text-xl';
+                btn.innerText = opt;
+                btn.onclick = () => selectOption(index, btn);
+                container.appendChild(btn);
+            });
+
+            // Reset Footer & Feedback
+            const nextBtn = document.getElementById('btn-next');
+            nextBtn.innerText = "CONFIRM ANSWER";
+            nextBtn.disabled = true;
+            
+            const fb = document.getElementById('feedback-area');
+            fb.classList.add('hidden');
+        }
+
+        let selectedIndex = null;
+        let selectedBtnEl = null;
+
+        function selectOption(index, btnEl) {
+            if(hasAnswered) return;
+
+            selectedIndex = index;
+            selectedBtnEl = btnEl;
+
+            // Remove selected class from all
+            document.querySelectorAll('.option-btn').forEach(b => {
+                b.classList.remove('selected');
+            });
+
+            // Add selected class to clicked
+            btnEl.classList.add('selected');
+
+            // Enable Confirm button
+            const nextBtn = document.getElementById('btn-next');
+            nextBtn.disabled = false;
+        }
+
+        function checkAnswer() {
+            hasAnswered = true;
+            const q = questions[currentQuestionIndex];
+            const isCorrect = (selectedIndex === q.correctIndex);
+            const fb = document.getElementById('feedback-area');
+            const nextBtn = document.getElementById('btn-next');
+
+            if(isCorrect) {
+                score++;
+                selectedBtnEl.classList.replace('selected', 'correct');
+                fb.classList.remove('hidden', 'border-sv-red', 'text-sv-red');
+                fb.classList.add('border-sv-green', 'text-sv-green');
+                fb.innerHTML = `THWIP! <span class="font-base text-base text-sv-dark block mt-1">${q.explanation}</span>`;
+            } else {
+                selectedBtnEl.classList.replace('selected', 'wrong');
+                // Highlight correct one
+                const allBtns = document.querySelectorAll('.option-btn');
+                allBtns[q.correctIndex].classList.add('correct');
+                
+                fb.classList.remove('hidden', 'border-sv-green', 'text-sv-green');
+                fb.classList.add('border-sv-red', 'text-sv-red');
+                fb.innerHTML = `CRASH! <span class="font-base text-base text-sv-dark block mt-1">${q.explanation}</span>`;
+            }
+
+            // Change button action to proceed
+            nextBtn.innerText = (currentQuestionIndex === 14) ? "SEE RESULTS" : "NEXT QUESTION";
+            nextBtn.onclick = handleNext;
+        }
+
+        function handleNext() {
+            if(currentQuestionIndex < 14) {
+                currentQuestionIndex++;
+                loadQuestion();
+            } else {
+                finishQuiz();
+            }
+        }
+
+        function finishQuiz() {
+            document.getElementById('progress-bar').style.width = '100%';
+            setTimeout(() => {
+                switchScreen('screen-quiz', 'screen-results');
+                renderResults();
+            }, 400);
+        }
+
+        function renderResults() {
+            document.getElementById('final-score').innerText = score;
+            const icon = document.getElementById('result-icon');
+            const title = document.getElementById('result-title');
+            const msg = document.getElementById('result-msg');
+
+            if (score >= 13) {
+                icon.innerText = "🕷️";
+                title.innerText = "Ultimate Spider";
+                title.classList.replace('text-gray-500', 'text-sv-red');
+                msg.innerText = "Amazing! You mastered the Verb To Be and the 'S' rule. The city is safe!";
+            } else if (score >= 8) {
+                icon.innerText = "🦸‍♂️";
+                title.innerText = "Sidekick";
+                title.classList.replace('text-sv-red', 'text-sv-blue');
+                msg.innerText = "Good job! You are learning fast, but you need more training to be a full hero.";
+            } else {
+                icon.innerText = "👨‍💼";
+                title.innerText = "Civilian";
+                title.classList.replace('text-sv-red', 'text-gray-500');
+                title.classList.replace('text-sv-blue', 'text-gray-500');
+                msg.innerText = "Ouch! You fell down. Review the rules in the comic book and try again!";
+            }
+        }
+
+    </script>
+</body>
+</html>
